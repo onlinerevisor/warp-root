@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
         status.setPadding(0, 48, 0, 0);
         btn.setOnClickListener(v -> {
             status.setText("Подключаюсь…");
+            startForegroundService(new android.content.Intent(this, KeepAliveService.class));
             new Thread(this::connect).start();
         });
         root.addView(btn);
@@ -67,6 +68,7 @@ public class MainActivity extends Activity {
 
     void disconnect() {
         watching = false;
+        stopService(new android.content.Intent(this, KeepAliveService.class));
         try {
             StringBuilder sh = new StringBuilder();
             for (String pkg : APPS) {
@@ -202,7 +204,7 @@ public class MainActivity extends Activity {
         int fails = 0;
         while (watching) {
             try {
-                Thread.sleep(30000);
+                Thread.sleep(15000);
                 String out = su("ping -c1 -W3 -I warp 1.1.1.1 >/dev/null 2>&1 && echo OK");
                 if (out.contains("OK")) fails = 0;
                 else if (++fails >= 2) {
