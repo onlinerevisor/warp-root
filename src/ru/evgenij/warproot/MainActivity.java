@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
     String su(String script) throws Exception {
         String suPath = "su";
         for (String cand : new String[]{"/system/bin/su", "/system/xbin/su",
-                "/sbin/su", "/debug_ramdisk/su", "/data/adb/magisk/magisk"}) {
+                "/sbin/su", "/debug_ramdisk/su", "/data/adb/magisk/magisk", "/data/adb/ap/bin/su", "/data/adb/ksu/bin/su"}) {
             if (new File(cand).exists()) { suPath = cand; break; }
         }
         Process p = Runtime.getRuntime().exec(new String[]{suPath, "-c", script});
