@@ -86,7 +86,12 @@ public class MainActivity extends Activity {
     }
 
     String su(String script) throws Exception {
-        Process p = Runtime.getRuntime().exec(new String[]{"/system/bin/su", "-c", script});
+        String suPath = "su";
+        for (String cand : new String[]{"/system/bin/su", "/system/xbin/su",
+                "/sbin/su", "/debug_ramdisk/su", "/data/adb/magisk/magisk"}) {
+            if (new File(cand).exists()) { suPath = cand; break; }
+        }
+        Process p = Runtime.getRuntime().exec(new String[]{suPath, "-c", script});
         StringBuilder sb = new StringBuilder();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
             String line; while ((line = r.readLine()) != null) sb.append(line).append("\n");
