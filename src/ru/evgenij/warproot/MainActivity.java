@@ -119,7 +119,14 @@ public class MainActivity extends Activity {
                     "https://community.antifilter.download/list/community.lst"}) {
                     try (okhttp3.Response r = client.newCall(
                             new okhttp3.Request.Builder().url(url).build()).execute()) {
-                        bl.append(r.body().string()).append("\n");
+                        for (String line : r.body().string().split("\n")) {
+                            line = line.trim();
+                            if (line.matches("\\d+\\.\\d+\\.\\d+\\.\\d+/\\d+")) {
+                                String[] parts = line.split("[./]");
+                                bl.append(parts[0]).append(".").append(parts[1])
+                                  .append(".0.0/16\n");
+                            }
+                        }
                     } catch (Exception ignored) {}
                 }
                 try (FileOutputStream out = new FileOutputStream(
@@ -162,7 +169,7 @@ public class MainActivity extends Activity {
                 sh.append("cp ").append(new File(getFilesDir(), "blocked.lst").getAbsolutePath())
                   .append(" /data/local/tmp/warproot/blocked.lst 2>/dev/null; ");
                 sh.append("ip route flush table 51821 2>/dev/null; ");
-                sh.append("while read p; do case \"$p\" in *.*.*.*/*) ip route add \"$p\" dev warp table 51821 2>/dev/null;; esac; done < /data/local/tmp/warproot/blocked.lst; ");
+                sh.append("sort -u /data/local/tmp/warproot/blocked.lst | while read p; do echo \"route add $p dev warp table 51821\"; done | ip -batch - 2>/dev/null; ");
                 sh.append("ip rule del pref 12500 lookup 51821 2>/dev/null; ");
                 sh.append("ip rule add pref 12500 lookup 51821; ");
                 su(sh.toString());
