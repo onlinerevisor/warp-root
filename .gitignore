@@ -1,0 +1,8 @@
+classes/
+gen/
+aat/
+base.apk
+classes.dex
+res.zip
+*.apk
+debug.keystore
