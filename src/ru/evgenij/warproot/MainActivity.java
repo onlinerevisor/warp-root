@@ -114,7 +114,9 @@ public class MainActivity extends Activity {
             }
             // download RU-blocked prefixes (antifilter) for split tunneling of sites
             try {
-                okhttp3.OkHttpClient client = new okhttp3.OkHttpClient();
+                okhttp3.OkHttpClient client = new okhttp3.OkHttpClient.Builder()
+                    .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build();
                 StringBuilder bl = new StringBuilder();
                 for (String url : new String[]{
                     "https://antifilter.download/list/ipsum.lst",
