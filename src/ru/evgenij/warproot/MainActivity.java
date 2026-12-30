@@ -51,8 +51,37 @@ public class MainActivity extends Activity {
             new Thread(this::connect).start();
         });
         root.addView(btn);
+        Button btnOff = new Button(this);
+        btnOff.setText("Отключить туннель");
+        btnOff.setTextSize(22);
+        btnOff.setOnClickListener(v -> {
+            status.setText("Отключаю…");
+            new Thread(this::disconnect).start();
+        });
+        root.addView(btnOff);
         root.addView(status);
         setContentView(root);
+    }
+
+    volatile boolean watching = false;
+
+    void disconnect() {
+        watching = false;
+        try {
+            StringBuilder sh = new StringBuilder();
+            for (String pkg : APPS) {
+                try {
+                    int uid = getPackageManager().getApplicationInfo(pkg, 0).uid;
+                    sh.append("ip rule del uidrange ").append(uid).append("-").append(uid)
+                      .append(" lookup 51820 2>/dev/null; ");
+                } catch (Exception ignored) {}
+            }
+            sh.append("ip route flush table 51820 2>/dev/null; ip link del warp 2>/dev/null; echo done");
+            su(sh.toString());
+            runOnUiThread(() -> status.setText("Не подключено"));
+        } catch (Exception e) {
+            runOnUiThread(() -> status.setText("Ошибка отключения: " + e.getMessage()));
+        }
     }
 
     String su(String script) throws Exception {
@@ -132,8 +161,9 @@ public class MainActivity extends Activity {
     }
 
     void watch(SharedPreferences prefs) {
+        watching = true;
         int fails = 0;
-        while (true) {
+        while (watching) {
             try {
                 Thread.sleep(30000);
                 String out = su("ping -c1 -W3 -I warp 1.1.1.1 >/dev/null 2>&1 && echo OK");
