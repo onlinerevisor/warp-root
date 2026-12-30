@@ -76,7 +76,8 @@ public class MainActivity extends Activity {
                       .append(" lookup 51820 2>/dev/null; ");
                 } catch (Exception ignored) {}
             }
-            sh.append("ip route flush table 51820 2>/dev/null; ip link del warp 2>/dev/null; echo done");
+            sh.append("ip rule del pref 12500 lookup 51821 2>/dev/null; ");
+            sh.append("ip route flush table 51820 2>/dev/null; ip route flush table 51821 2>/dev/null; ip link del warp 2>/dev/null; echo done");
             su(sh.toString());
             runOnUiThread(() -> status.setText("Не подключено"));
         } catch (Exception e) {
@@ -104,6 +105,23 @@ public class MainActivity extends Activity {
                  FileOutputStream out = new FileOutputStream(wg)) {
                 in.transferTo(out);
             }
+            // download RU-blocked prefixes (antifilter) for split tunneling of sites
+            try {
+                okhttp3.OkHttpClient client = new okhttp3.OkHttpClient();
+                StringBuilder bl = new StringBuilder();
+                for (String url : new String[]{
+                    "https://antifilter.download/list/ipsum.lst",
+                    "https://community.antifilter.download/list/community.lst"}) {
+                    try (okhttp3.Response r = client.newCall(
+                            new okhttp3.Request.Builder().url(url).build()).execute()) {
+                        bl.append(r.body().string()).append("\n");
+                    } catch (Exception ignored) {}
+                }
+                try (FileOutputStream out = new FileOutputStream(
+                        new File(getFilesDir(), "blocked.lst"))) {
+                    out.write(bl.toString().getBytes());
+                }
+            } catch (Exception ignored) {}
             List<Integer> uids = new ArrayList<>();
             for (String pkg : APPS) {
                 try {
@@ -132,9 +150,16 @@ public class MainActivity extends Activity {
                 for (int uid : uids) {
                     sh.append("ip rule del uidrange ").append(uid).append("-").append(uid)
                       .append(" lookup 51820 2>/dev/null; ");
-                    sh.append("ip rule add pref 12500 uidrange ").append(uid).append("-").append(uid)
+                    sh.append("ip rule add pref 12400 uidrange ").append(uid).append("-").append(uid)
                       .append(" lookup 51820; ");
                 }
+                // sites: blocked prefixes for everyone else
+                sh.append("cp ").append(new File(getFilesDir(), "blocked.lst").getAbsolutePath())
+                  .append(" /data/local/tmp/warproot/blocked.lst 2>/dev/null; ");
+                sh.append("ip route flush table 51821 2>/dev/null; ");
+                sh.append("while read p; do case \"$p\" in *.*.*.*/*) ip route add \"$p\" dev warp table 51821 2>/dev/null;; esac; done < /data/local/tmp/warproot/blocked.lst; ");
+                sh.append("ip rule del pref 12500 lookup 51821 2>/dev/null; ");
+                sh.append("ip rule add pref 12500 lookup 51821; ");
                 su(sh.toString());
                 for (int i = 0; i < 8; i++) {
                     Thread.sleep(1000);
